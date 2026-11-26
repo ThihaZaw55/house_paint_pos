@@ -31,7 +31,7 @@ public class Payment {
     private String paymentMethod = "CASH";
 
     @Column(name = "status", length = 50)
-    private String status = "COMPLETED";
+    Status  status;
 
     @Column(name = "note", length = 255)
     private String note;
@@ -43,5 +43,9 @@ public class Payment {
     @PrePersist
     protected void onCreate() {
         this.paymentDate = LocalDate.now();
+    }
+    
+    public enum Status{
+    	COMPLETED, PENDING
     }
 }

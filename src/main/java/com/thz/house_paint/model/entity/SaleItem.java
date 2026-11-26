@@ -32,11 +32,11 @@ public class SaleItem {
     @Column(name = "quantity", nullable = false, precision = 10, scale = 2)
     private BigDecimal quantity;
 
-    @Column(name = "unit_cost_price", nullable = false, precision = 12, scale = 2)
-    private BigDecimal unitCostPrice;
+    @Column(name = "cost_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal costPrice;
 
-    @Column(name = "unit_sales_price", nullable = false, precision = 12, scale = 2)
-    private BigDecimal unitSalesPrice;
+    @Column(name = "sales_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal salesPrice;
 
     @Column(name = "discount_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal discountPrice = BigDecimal.ZERO;

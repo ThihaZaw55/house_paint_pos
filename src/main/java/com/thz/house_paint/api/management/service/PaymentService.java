@@ -1,20 +1,22 @@
 package com.thz.house_paint.api.management.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import com.thz.house_paint.api.management.input.PaymentForm;
-import com.thz.house_paint.api.management.input.SaleForm;
 import com.thz.house_paint.api.management.input.SaleItemForm;
+import com.thz.house_paint.api.management.output.VoucherResponse;
 import com.thz.house_paint.model.entity.Payment;
 import com.thz.house_paint.model.entity.Product;
 import com.thz.house_paint.model.entity.Sale;
 import com.thz.house_paint.model.entity.SaleItem;
 import com.thz.house_paint.model.repository.PaymentRepo;
 import com.thz.house_paint.model.repository.ProductRepo;
-//import com.thz.house_paint.model.repository.SaleRepo; // Sale Repository လိုအပ်ပါက ထည့်ပါ
+import com.thz.house_paint.model.repository.SaleRepo;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -25,52 +27,107 @@ public class PaymentService {
 
     private final PaymentRepo paymentRepo;
     private final ProductRepo productRepository;
-    // private final SaleRepo saleRepository; // Sale ကို သီးသန့်သိမ်းရန် Repository လိုအပ်ပါက ထည့်ပါ
+    private final SaleRepo saleRepository;
 
-    // 1. CREATE / SAVE PAYMENT (Order Complete & Stock Deduct)
     @Transactional
-    public Payment savePayment(PaymentForm request) {
+    public VoucherResponse savePayment(PaymentForm request) {
+        LocalDate effectiveSaleDate = request.saleDate() != null ? request.saleDate() : LocalDate.now();
+        LocalDate effectivePaymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
+
         // 1. Sale Header တည်ဆောက်ခြင်း
         Sale sale = new Sale();
         sale.setInvoice(request.invoice());
         sale.setCustomerName(request.customerName());
         sale.setTotalAmount(request.totalAmount());
-        sale.setSaleDate(request.saleDate());
-        
-        // 2. Sale Items များကို ဖြည့်စွက်ပြီး Product Stock များကို နှုတ်မည်
+        sale.setSaleDate(effectiveSaleDate);
+
+        List<VoucherResponse.VoucherItemResponse> voucherItems = new ArrayList<>();
+
+        // 2. Sale Items များကို ဖြည့်စွက်ပြီး Product Stock များကို နှုတ်ခြင်း
         for (SaleItemForm itemDto : request.items()) {
             Product product = productRepository.findById(itemDto.productId())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
-            
-            // Stock လုံလောက်မှုရှိမရှိ စစ်ဆေးခြင်း
+                    .orElseThrow(() -> new RuntimeException("Product not found: " + itemDto.productId()));
+
             if (product.getStockQuantity() < itemDto.quantity()) {
                 throw new RuntimeException("Insufficient stock for product: " + product.getItem());
             }
-            
-            // Product Stock ကို နှုတ်ခြင်း (Deduct Stock)
+
             product.setStockQuantity(product.getStockQuantity() - itemDto.quantity());
             productRepository.save(product);
+
+            BigDecimal qty = BigDecimal.valueOf(itemDto.quantity());
+            BigDecimal unitSalesPrice = product.getSalePrice();
+            BigDecimal discountPrice = BigDecimal.ZERO;
+            BigDecimal lineTotal = unitSalesPrice.multiply(qty).subtract(discountPrice);
 
             SaleItem saleItem = new SaleItem();
             saleItem.setSale(sale);
             saleItem.setProduct(product);
-            saleItem.setQuantity(BigDecimal.valueOf(itemDto.quantity()));
-            saleItem.setUnitCostPrice(product.getCostPrice());
-            saleItem.setUnitSalesPrice(product.getSalePrice());
-            saleItem.setDiscountPrice(BigDecimal.ZERO);
-            saleItem.setSaleDate(request.saleDate());
-            
-            sale.getItems().add(saleItem);
-        }
-        
-        // 3. Payment တွင် Sale ကို ချိတ်ဆက်၍ သိမ်းဆည်းခြင်း
-        Payment payment = new Payment();
-        payment.setSale(sale);
-        payment.setAmount(request.totalAmount());
-        payment.setStatus("COMPLETED");
-        payment.setPaymentDate(request.saleDate());
+            saleItem.setQuantity(qty);
+            saleItem.setCostPrice(product.getCostPrice());
+            saleItem.setSalesPrice(unitSalesPrice);
+            saleItem.setDiscountPrice(discountPrice);
+            saleItem.setSaleDate(effectiveSaleDate);
 
-        return paymentRepo.save(payment); // PaymentRepo ဖြင့် သိမ်းမည်
+            sale.getItems().add(saleItem);
+
+            // Voucher item row အတွက် readable name များ ထည့်ပေးခြင်း
+            String itemName = product.getItem() != null ? product.getItem().getItemName() : String.valueOf(product.getProductId());
+            String unitName = product.getUnit() != null ? product.getUnit().getUnitName() : "";
+
+            voucherItems.add(new VoucherResponse.VoucherItemResponse(
+                    product.getProductId(),
+                    itemName,
+                    unitName,
+                    qty,
+                    unitSalesPrice,
+                    discountPrice,
+                    lineTotal
+            ));
+        }
+
+        Sale savedSale = saleRepository.save(sale);
+
+        // 3. Payment တွင် Sale ကို ချိတ်ဆက်၍ သိမ်းဆည်းခြင်း
+        BigDecimal resolvedAmountPaid = request.amount() != null ? request.amount() : request.totalAmount();
+        BigDecimal resolvedChangeAmount = request.amount() != null
+                ? request.changeAmount()
+                : resolvedAmountPaid.subtract(request.totalAmount()).max(BigDecimal.ZERO);
+
+        String resolvedPaymentMethod = (request.paymentMethod() != null && !request.paymentMethod().isBlank())
+                ? request.paymentMethod()
+                : "CASH";
+
+        Payment.Status resolvedStatus = request.status() != null
+                ? Payment.Status.valueOf(request.status())
+                : Payment.Status.COMPLETED;
+
+        Payment payment = new Payment();
+        payment.setSale(savedSale);
+        payment.setAmount(resolvedAmountPaid);
+        payment.setPaymentMethod(resolvedPaymentMethod);
+        payment.setStatus(resolvedStatus);
+        payment.setNote(request.note());
+        payment.setPaymentDate(effectivePaymentDate);
+
+        Payment savedPayment = paymentRepo.save(payment);
+
+        return new VoucherResponse(
+                savedPayment.getPaymentId(),
+                savedSale.getSaleId(),
+                savedSale.getInvoice(),
+                savedSale.getCustomerName(),
+                request.phone(),
+                savedSale.getSaleDate(),
+                savedPayment.getPaymentDate(),
+                savedPayment.getPaymentMethod(),
+                savedPayment.getStatus().name(),
+                savedSale.getTotalAmount(),
+                savedPayment.getAmount(),
+                resolvedChangeAmount,
+                savedPayment.getNote(),
+                voucherItems
+        );
     }
 
     // 2. READ (GET ALL PAYMENTS)

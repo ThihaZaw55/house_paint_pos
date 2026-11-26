@@ -6,8 +6,8 @@ import java.time.LocalDate;
 public record SaleItemForm(
 int productId,
 int quantity,
-BigDecimal unitCostPrice,
-BigDecimal unitSalesPrice,
+BigDecimal costPrice,
+BigDecimal salesPrice,
 BigDecimal discountPrice,
 LocalDate saleDate) {
 
