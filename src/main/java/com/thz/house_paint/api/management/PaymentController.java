@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -12,7 +13,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.thz.house_paint.api.management.input.PaymentForm;
+import com.thz.house_paint.api.management.input.PaymentSearch;
+import com.thz.house_paint.api.management.input.PurchaseSearch;
 import com.thz.house_paint.api.management.output.ApiResponse;
+import com.thz.house_paint.api.management.output.PurchaseItemTableDTO;
+import com.thz.house_paint.api.management.output.SaleItemTableDTO;
 import com.thz.house_paint.api.management.output.VoucherResponse;
 import com.thz.house_paint.api.management.service.PaymentService;
 import com.thz.house_paint.model.entity.Payment;
@@ -26,6 +31,11 @@ public class PaymentController {
 	
     private final PaymentService paymentService;
 
+    @GetMapping("/search")
+	public List<SaleItemTableDTO> search(@ModelAttribute PaymentSearch search){
+		return paymentService.search(search);
+	}
+    
     // 1. CREATE PAYMENT (Complete Payment & Stock Deduct)
     @PostMapping
     public ResponseEntity<ApiResponse<VoucherResponse>> createPayment(@RequestBody PaymentForm request) {

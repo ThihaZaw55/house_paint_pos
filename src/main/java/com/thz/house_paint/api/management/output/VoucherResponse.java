@@ -25,7 +25,7 @@ public record VoucherResponse(
             int productId,
             String itemName,
             String unitName,
-            BigDecimal quantity,
+            int quantity,
             BigDecimal salesPrice,
             BigDecimal discountPrice,
             BigDecimal lineTotal

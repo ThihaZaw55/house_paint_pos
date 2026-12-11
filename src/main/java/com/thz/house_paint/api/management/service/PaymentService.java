@@ -8,7 +8,10 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import com.thz.house_paint.api.management.input.PaymentForm;
+import com.thz.house_paint.api.management.input.PaymentSearch;
+import com.thz.house_paint.api.management.input.PurchaseSearch;
 import com.thz.house_paint.api.management.input.SaleItemForm;
+import com.thz.house_paint.api.management.output.SaleItemTableDTO;
 import com.thz.house_paint.api.management.output.VoucherResponse;
 import com.thz.house_paint.model.entity.Payment;
 import com.thz.house_paint.model.entity.Product;
@@ -18,6 +21,7 @@ import com.thz.house_paint.model.repository.PaymentRepo;
 import com.thz.house_paint.model.repository.ProductRepo;
 import com.thz.house_paint.model.repository.SaleRepo;
 
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -29,6 +33,24 @@ public class PaymentService {
     private final ProductRepo productRepository;
     private final SaleRepo saleRepository;
 
+    @Transactional
+	public List<SaleItemTableDTO> search(PaymentSearch search){
+	    // purchaseRepo အစား purchaseItemRepo ကို သုံးရပါမည် (PurchaseItem များကို ရှာရန်)
+	    return paymentRepo.search(cb -> {
+	        var cq = cb.createQuery(SaleItemTableDTO.class);
+	        var root = cq.from(SaleItem.class);
+
+	        SaleItemTableDTO.select(cb, cq, root);
+
+	        var predicates = search.where(cb, root);
+	        if (!predicates.isEmpty()) {
+	            cq.where(predicates.toArray(Predicate[]::new));
+	        }
+	        
+	        return cq;
+	    });
+	}
+    
     @Transactional
     public VoucherResponse savePayment(PaymentForm request) {
         LocalDate effectiveSaleDate = request.saleDate() != null ? request.saleDate() : LocalDate.now();
@@ -55,10 +77,10 @@ public class PaymentService {
             product.setStockQuantity(product.getStockQuantity() - itemDto.quantity());
             productRepository.save(product);
 
-            BigDecimal qty = BigDecimal.valueOf(itemDto.quantity());
+            int qty = itemDto.quantity();
             BigDecimal unitSalesPrice = product.getSalePrice();
             BigDecimal discountPrice = BigDecimal.ZERO;
-            BigDecimal lineTotal = unitSalesPrice.multiply(qty).subtract(discountPrice);
+            BigDecimal lineTotal = unitSalesPrice.multiply(BigDecimal.valueOf(qty)).subtract(discountPrice);
 
             SaleItem saleItem = new SaleItem();
             saleItem.setSale(sale);
@@ -147,4 +169,5 @@ public class PaymentService {
         Payment payment = getPaymentById(id);
         paymentRepo.delete(payment);
     }
+
 }

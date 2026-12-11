@@ -31,7 +31,7 @@ public class Payment {
     private String paymentMethod = "CASH";
 
     @Column(name = "status", length = 50)
-    Status  status;
+    Status status;
 
     @Column(name = "note", length = 255)
     private String note;

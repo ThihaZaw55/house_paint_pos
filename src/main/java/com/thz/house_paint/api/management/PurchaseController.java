@@ -36,6 +36,7 @@ public class PurchaseController {
 	public List<PurchaseItemTableDTO> search(@ModelAttribute PurchaseSearch search){
 		return purchaseService.search(search);
 	}
+	
 	@PostMapping
 	public ResponseEntity<ApiResponse<PurchaseDTO>> createPurchase(@Valid @RequestBody PurchaseForm form) {
 		var createPurchase = purchaseService.createPurchase(form);
