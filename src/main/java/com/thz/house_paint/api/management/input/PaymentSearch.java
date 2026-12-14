@@ -27,7 +27,7 @@ public record PaymentSearch(String invoice, String customerName, LocalDate payme
 		
 		Join<SaleItem, Sale> saleJoin = root.join("sale");
 		
-		if(this.invoice != null) {
+		if(this.invoice != null && StringUtils.hasLength(this.invoice)) {
 			params.add(cb.equal(saleJoin.get(Sale_.invoice), this.invoice));
 		}
 		

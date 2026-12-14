@@ -33,7 +33,8 @@ public class PaymentController {
 
     @GetMapping("/search")
 	public List<SaleItemTableDTO> search(@ModelAttribute PaymentSearch search){
-		return paymentService.search(search);
+    	var response = paymentService.search(search);
+		return response;
 	}
     
     // 1. CREATE PAYMENT (Complete Payment & Stock Deduct)
