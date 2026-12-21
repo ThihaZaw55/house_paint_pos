@@ -14,9 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.thz.house_paint.api.management.input.PaymentForm;
 import com.thz.house_paint.api.management.input.PaymentSearch;
-import com.thz.house_paint.api.management.input.PurchaseSearch;
 import com.thz.house_paint.api.management.output.ApiResponse;
-import com.thz.house_paint.api.management.output.PurchaseItemTableDTO;
 import com.thz.house_paint.api.management.output.SaleItemTableDTO;
 import com.thz.house_paint.api.management.output.VoucherResponse;
 import com.thz.house_paint.api.management.service.PaymentService;

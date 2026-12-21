@@ -2,6 +2,7 @@ package com.thz.house_paint.api.management.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -36,15 +37,12 @@ public class ProductService {
     private final UnitRepo unitRepo;
     private final ColorRepo colorRepo;
     private final FileStorageService fileStorageService;
-    
-    // ==========================================
-    // 1. CREATE PRODUCT (အသစ်ဆောက်ခြင်း)
-    // ==========================================
+
     public ProductDTO createProduct(ProductForm form, MultipartFile imageFile) {
         if (form == null) return null;
 
         // 1. Check if product already exists in DB
-        Optional<Product> existingProductOpt = productRepo.findByItem_ItemIdAndUnit_UnitIdAndColourIsNull(form.itemId(), form.unitId());
+        Optional<Product> existingProductOpt = productRepo.findByItem_ItemIdAndUnit_UnitId(form.itemId(), form.unitId());
 
         if (existingProductOpt.isPresent()) {
             ProductDTO existingDTO = ProductDTO.toDTO(existingProductOpt.get());
@@ -66,9 +64,6 @@ public class ProductService {
         return ProductDTO.toDTO(savedProduct);
     }
 
-    // ==========================================
-    // 2. UPDATE PRODUCT BY ID (အဟောင်းကို ပြင်ဆင်ခြင်း)
-    // ==========================================
     public ProductDTO updateProduct(int id, UpdateProductForm updateProduct, MultipartFile imageFile) {
         if (updateProduct == null) return null;
 
@@ -81,7 +76,6 @@ public class ProductService {
 //                ? productRepo.findByItem_ItemIdAndUnit_UnitIdAndColourIsNull(form.itemId(), form.unitId())
 //                : productRepo.findByItem_ItemIdAndUnit_UnitIdAndColour_ColourId(form.itemId(), form.unitId(), form.colourId());
 
-        
         // Fetch Existing Product
         Product existingProduct = productRepo.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid Product ID: " + id));
@@ -114,9 +108,6 @@ public class ProductService {
         return ProductDTO.toDTO(updatedProduct);
     }
 
-    // ==========================================
-    // 3. READ METHODS
-    // ==========================================
     @Transactional(readOnly = true)
     public List<ProductDTO> getAllProducts() {
         return productRepo.findAll()
@@ -134,9 +125,6 @@ public class ProductService {
     			.orElseThrow(() -> new ResourceNotFoundException("There is no product with id " + id));
     }
 
-    // ==========================================
-    // 5. INVENTORY STOCK & COST UPDATE (Weighted Average)
-    // ==========================================
     public void updateProductStockAndCost(Product product, int buyQty, BigDecimal unitCostPrice, BigDecimal unitSalesPrice) {
         int currentStock = product.getStockQuantity();
         BigDecimal currentCost = product.getCostPrice();
@@ -162,9 +150,6 @@ public class ProductService {
         productRepo.save(product);
     }
 
-    // ==========================================
-    // 4. DELETE METHOD
-    // ==========================================
     public void deleteProduct(int id) {
     	if(!productRepo.existsById(id)) {
             throw new ResourceNotFoundException("Cannot delete. Product not found with ID: " + id);
@@ -179,10 +164,7 @@ public class ProductService {
 
         productRepo.delete(product);
     }
-    
-    // ==========================================
-    // HELPER METHODS (DRY Principle)
-    // ==========================================
+
     private Item fetchItem(Integer itemId) {
         return itemRepo.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("Item not found with ID: " + itemId));
@@ -198,4 +180,15 @@ public class ProductService {
         return colorRepo.findById(colorId)
                 .orElseThrow(() -> new ResourceNotFoundException("Color not found with ID: " + colorId));
     }
+
+	public List<ProductDTO> getByProductName(String name) {
+		List<Product> products = productRepo.findByItem_ItemNameContainingIgnoreCase(name);
+		List<ProductDTO> productDTOs = new ArrayList<ProductDTO>();
+		
+		for(Product product : products) {
+			ProductDTO dto = ProductDTO.toDTO(product);
+			productDTOs.add(dto);
+		}
+		return productDTOs;
+	}
 }

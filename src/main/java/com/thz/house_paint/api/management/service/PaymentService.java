@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import com.thz.house_paint.api.management.input.PaymentForm;
 import com.thz.house_paint.api.management.input.PaymentSearch;
-import com.thz.house_paint.api.management.input.PurchaseSearch;
 import com.thz.house_paint.api.management.input.SaleItemForm;
 import com.thz.house_paint.api.management.output.SaleItemTableDTO;
 import com.thz.house_paint.api.management.output.VoucherResponse;
@@ -87,7 +86,7 @@ public class PaymentService {
             saleItem.setProduct(product);
             saleItem.setQuantity(qty);
             saleItem.setCostPrice(product.getCostPrice());
-            saleItem.setSalesPrice(unitSalesPrice);
+            saleItem.setSalePrice(unitSalesPrice);
             saleItem.setDiscountPrice(discountPrice);
             saleItem.setSaleDate(effectiveSaleDate);
 

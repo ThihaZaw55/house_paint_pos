@@ -2,7 +2,6 @@ package com.thz.house_paint.api.management.output;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.UUID;
 
 import com.thz.house_paint.model.entity.Item_;
@@ -41,7 +40,7 @@ public record SaleItemTableDTO(
 	            sale.get(Sale_.totalAmount),
 	            product.get(Product_.item).get(Item_.itemName), // Item entity ထဲက String field နာမည်အတိုင်း ညှိပါ
 	            root.get(SaleItem_.quantity),
-	            root.get(SaleItem_.salesPrice)
+	            root.get(SaleItem_.salePrice)
 	        ));
 	    }
 	}

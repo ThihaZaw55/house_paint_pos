@@ -50,6 +50,15 @@ public class ProductController {
         }
         return ResponseEntity.ok(product);
     }
+    
+    @GetMapping("/search")
+    public ResponseEntity<List<ProductDTO>> getByProductName(@RequestParam String name) {
+        List<ProductDTO> product = productService.getByProductName(name);
+        if (product == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(product);
+    }
 
     // @PostMapping မှ @PutMapping သို့ ပြောင်းလဲထားပြီး @RequestBody ကို @RequestPart သို့ ပြင်ဆင်ထားသည်
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

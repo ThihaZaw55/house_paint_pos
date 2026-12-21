@@ -3,14 +3,9 @@ package com.thz.house_paint.api.management.input;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.util.StringUtils;
 
-import com.thz.house_paint.model.entity.Payment_;
-import com.thz.house_paint.model.entity.Purchase;
-import com.thz.house_paint.model.entity.PurchaseItem;
-import com.thz.house_paint.model.entity.Purchase_;
 import com.thz.house_paint.model.entity.Sale;
 import com.thz.house_paint.model.entity.SaleItem;
 import com.thz.house_paint.model.entity.Sale_;

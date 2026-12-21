@@ -35,8 +35,8 @@ public class SaleItem {
     @Column(name = "cost_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal costPrice;
 
-    @Column(name = "sales_price", nullable = false, precision = 12, scale = 2)
-    private BigDecimal salesPrice;
+    @Column(name = "sale_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal salePrice;
 
     @Column(name = "discount_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal discountPrice = BigDecimal.ZERO;
