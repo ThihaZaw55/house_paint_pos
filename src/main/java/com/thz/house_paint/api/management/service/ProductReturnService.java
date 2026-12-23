@@ -4,12 +4,17 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.hibernate.validator.internal.constraintvalidators.bv.time.futureorpresent.FutureOrPresentValidatorForLocalDate;
 import org.springframework.stereotype.Service;
 import com.thz.house_paint.api.management.input.PaymentForm;
+import com.thz.house_paint.api.management.input.ProductReturnRequest;
 import com.thz.house_paint.api.management.input.SaleItemForm;
 import com.thz.house_paint.api.management.output.VoucherResponse;
 import com.thz.house_paint.model.entity.Payment;
 import com.thz.house_paint.model.entity.Product;
+import com.thz.house_paint.model.entity.ProductReturn;
+import com.thz.house_paint.model.entity.ProductReturnItem;
 import com.thz.house_paint.model.entity.Sale;
 import com.thz.house_paint.model.entity.SaleItem;
 import com.thz.house_paint.model.repository.ProductRepo;
@@ -17,6 +22,7 @@ import com.thz.house_paint.model.repository.ProductReturnRepo;
 import com.thz.house_paint.model.repository.SaleRepo;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.ext.javatime.deser.LocalDateDeserializer;
 
 @Service
 @RequiredArgsConstructor
@@ -115,23 +121,23 @@ public class ProductReturnService {
 //        // Damaged ဖြစ်ပါက sellable stock ထဲ မပေါင်းဘဲ ProductLog တွင် မှတ်တမ်းတင်ပါ
 //    }
 
-
     @Transactional
-    public VoucherResponse savePayment(PaymentForm request) {
-        LocalDate effectiveSaleDate = request.saleDate() != null ? request.saleDate() : LocalDate.now();
-        LocalDate effectivePaymentDate = request.paymentDate() != null ? request.paymentDate() : LocalDate.now();
-
+    public VoucherResponse saveProductReturn(ProductReturnRequest request) {
+        LocalDate effectiveReturnDate =  LocalDate.now();
+       // LocalDate effectivePaymentDate = LocalDate.now();
+        String returnNumber = getReturnNumber(request.invoice());
         // 1. Sale Header တည်ဆောက်ခြင်း
-        Sale sale = new Sale();
-        sale.setInvoice(request.invoice());
-        sale.setCustomerName(request.customerName());
-        sale.setTotalAmount(request.totalAmount());
-        sale.setSaleDate(effectiveSaleDate);
-
+        ProductReturn productReturn = new ProductReturn();
+        productReturn.setInvoice(request.invoice());
+        productReturn.setReturnNumber(returnNumber);
+        productReturn.setCustomerName(request.customerName());
+        productReturn.setRefundAmount(request.refundAmount());
+        productReturn.setReturnDate(effectiveReturnDate);
+        
         List<VoucherResponse.VoucherItemResponse> voucherItems = new ArrayList<>();
 
         // 2. Sale Items များကို ဖြည့်စွက်ပြီး Product Stock များကို နှုတ်ခြင်း
-        for (SaleItemForm itemDto : request.items()) {
+        for (ProductReturnItem itemDto : request.productReturnItems) {
             Product product = productRepository.findById(itemDto.productId())
                     .orElseThrow(() -> new RuntimeException("Product not found: " + itemDto.productId()));
 
@@ -235,4 +241,9 @@ public class ProductReturnService {
         returnProductRepo.delete(payment);
     }
 
+    private String getReturnNumber(String invoice) {
+    	String returnNumber;
+    	returnNumber = "RTN-"+invoice;
+    	return returnNumber;
+    }
 }

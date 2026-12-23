@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.thz.house_paint.api.management.input.PaymentForm;
 import com.thz.house_paint.api.management.input.PaymentSearch;
+import com.thz.house_paint.api.management.input.ProductReturnRequest;
 import com.thz.house_paint.api.management.output.ApiResponse;
 import com.thz.house_paint.api.management.output.SaleItemTableDTO;
 import com.thz.house_paint.api.management.output.VoucherResponse;
@@ -38,7 +39,7 @@ public class ReturnProductController {
     
     // 1. CREATE PAYMENT (Complete Payment & Stock Deduct)
     @PostMapping
-    public ResponseEntity<ApiResponse<VoucherResponse>> createPayment(@RequestBody PaymentForm request) {
+    public ResponseEntity<ApiResponse<VoucherResponse>> createPayment(@RequestBody ProductReturnRequest request) {
     	VoucherResponse savedPayment = returnProductService.savePayment(request);
         return ResponseEntity.ok(new ApiResponse<>(true, "Payment Completed Successfully", savedPayment));
     }
