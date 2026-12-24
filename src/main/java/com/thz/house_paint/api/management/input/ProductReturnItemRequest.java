@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotNull;
 
 public record ProductReturnItemRequest(
 		@NotNull(message = "Item ID မဖြစ်မနေ ပါရပါမည်")
-		Long productId,
+		Integer productId,
 		@NotNull(message = "Return quantity မဖြစ်မနေ ပါရပါမည်")
         Integer returnQuantity,
 		@NotNull(message = "sale price is greater than 0")

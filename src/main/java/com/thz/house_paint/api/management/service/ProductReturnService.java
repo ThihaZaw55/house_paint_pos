@@ -4,42 +4,43 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
-import org.hibernate.validator.internal.constraintvalidators.bv.time.futureorpresent.FutureOrPresentValidatorForLocalDate;
 import org.springframework.stereotype.Service;
-import com.thz.house_paint.api.management.input.PaymentForm;
+import com.thz.house_paint.api.management.input.ProductReturnItemRequest;
 import com.thz.house_paint.api.management.input.ProductReturnRequest;
-import com.thz.house_paint.api.management.input.SaleItemForm;
-import com.thz.house_paint.api.management.output.VoucherResponse;
-import com.thz.house_paint.model.entity.Payment;
+import com.thz.house_paint.api.management.output.ProductReturnDTO;
 import com.thz.house_paint.model.entity.Product;
 import com.thz.house_paint.model.entity.ProductReturn;
 import com.thz.house_paint.model.entity.ProductReturnItem;
-import com.thz.house_paint.model.entity.Sale;
-import com.thz.house_paint.model.entity.SaleItem;
 import com.thz.house_paint.model.repository.ProductRepo;
+import com.thz.house_paint.model.repository.ProductReturnItemRepo;
 import com.thz.house_paint.model.repository.ProductReturnRepo;
-import com.thz.house_paint.model.repository.SaleRepo;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import tools.jackson.databind.ext.javatime.deser.LocalDateDeserializer;
 
 @Service
 @RequiredArgsConstructor
 public class ProductReturnService {
 
-    private final ProductReturnRepo returnProductRepo;
-    private final ProductRepo productRepository;
-    private final SaleRepo saleRepository;
+
+	private final ProductReturnRepo productReturnRepo;
+    private final ProductReturnItemRepo productReturnItemRepo;
+    private final ProductRepo productRepo;
+
+//	ProductReturnService(ProductReturnDTO productReturnDTO) {
+//		this.productReturnDTO = productReturnDTO;
+//	}
+    
 
 //    @Transactional
 //	public List<ReturnProductTableDTO> search(ReturnProductSearch search){
 //	    // purchaseRepo အစား purchaseItemRepo ကို သုံးရပါမည် (PurchaseItem များကို ရှာရန်)
 //	    return returnProductRepo.search(cb -> {
-//	        var cq = cb.createQuery(SaleItemTableDTO.class);
-//	        var root = cq.from(SaleItem.class);
+//	        var cq = cb.createQuery(productReturnItemTableDTO.class);
+//	        var root = cq.from(productReturnItem.class);
 //
-//	        SaleItemTableDTO.select(cb, cq, root);
+//	        productReturnItemTableDTO.select(cb, cq, root);
 //
 //	        var predicates = search.where(cb, root);
 //	        if (!predicates.isEmpty()) {
@@ -122,7 +123,7 @@ public class ProductReturnService {
 //    }
 
     @Transactional
-    public VoucherResponse saveProductReturn(ProductReturnRequest request) {
+    public ProductReturnDTO saveProductReturn(ProductReturnRequest request) {
         LocalDate effectiveReturnDate =  LocalDate.now();
        // LocalDate effectivePaymentDate = LocalDate.now();
         String returnNumber = getReturnNumber(request.invoice());
@@ -133,117 +134,77 @@ public class ProductReturnService {
         productReturn.setCustomerName(request.customerName());
         productReturn.setRefundAmount(request.refundAmount());
         productReturn.setReturnDate(effectiveReturnDate);
-        
-        List<VoucherResponse.VoucherItemResponse> voucherItems = new ArrayList<>();
-
+        	
         // 2. Sale Items များကို ဖြည့်စွက်ပြီး Product Stock များကို နှုတ်ခြင်း
-        for (ProductReturnItem itemDto : request.productReturnItems) {
-            Product product = productRepository.findById(itemDto.productId())
+        for (ProductReturnItemRequest itemDto : request.productReturnItems()) {
+            Product product = productRepo.findById(itemDto.productId())
                     .orElseThrow(() -> new RuntimeException("Product not found: " + itemDto.productId()));
 
-            if (product.getStockQuantity() < itemDto.quantity()) {
+            if (product.getStockQuantity() < itemDto.returnQuantity()) {
                 throw new RuntimeException("Insufficient stock for product: " + product.getItem());
             }
 
-            product.setStockQuantity(product.getStockQuantity() - itemDto.quantity());
-            productRepository.save(product);
+            int qty = itemDto.returnQuantity();
+            BigDecimal salesPrice = itemDto.salePrice();
 
-            int qty = itemDto.quantity();
-            BigDecimal unitSalesPrice = product.getSalePrice();
-            BigDecimal discountPrice = BigDecimal.ZERO;
-            BigDecimal lineTotal = unitSalesPrice.multiply(BigDecimal.valueOf(qty)).subtract(discountPrice);
+            ProductReturnItem productReturnItem = new ProductReturnItem();
+            productReturnItem.setProduct(product);
+            productReturnItem.setReturnQuantity(qty);
+            productReturnItem.setSalePrice(salesPrice);
+            productReturnItem.setTotalPrice(totalAmount(qty, salesPrice));
+            
+            productReturn.addReturnProduct(productReturnItem);
+           // productReturnItems.add(productReturnItem);
 
-            SaleItem saleItem = new SaleItem();
-            saleItem.setSale(sale);
-            saleItem.setProduct(product);
-            saleItem.setQuantity(qty);
-            saleItem.setCostPrice(product.getCostPrice());
-            saleItem.setSalePrice(unitSalesPrice);
-            saleItem.setDiscountPrice(discountPrice);
-            saleItem.setSaleDate(effectiveSaleDate);
+            product.setStockQuantity(product.getStockQuantity() - qty);
+            productRepo.save(product);
 
-            sale.getItems().add(saleItem);
-
-            // Voucher item row အတွက် readable name များ ထည့်ပေးခြင်း
-            String itemName = product.getItem() != null ? product.getItem().getItemName() : String.valueOf(product.getProductId());
-            String unitName = product.getUnit() != null ? product.getUnit().getUnitName() : "";
-
-            voucherItems.add(new VoucherResponse.VoucherItemResponse(
-                    product.getProductId(),
-                    itemName,
-                    unitName,
-                    qty,
-                    unitSalesPrice,
-                    discountPrice,
-                    lineTotal
-            ));
         }
+        ProductReturn entity = productReturnRepo.save(productReturn);
 
-        Sale savedSale = saleRepository.save(sale);
+        return ProductReturnDTO.toDTO(entity);
 
-        // 3. Payment တွင် Sale ကို ချိတ်ဆက်၍ သိမ်းဆည်းခြင်း
-        BigDecimal resolvedAmountPaid = request.amount() != null ? request.amount() : request.totalAmount();
-        BigDecimal resolvedChangeAmount = request.amount() != null
-                ? request.changeAmount()
-                : resolvedAmountPaid.subtract(request.totalAmount()).max(BigDecimal.ZERO);
-
-        String resolvedPaymentMethod = (request.paymentMethod() != null && !request.paymentMethod().isBlank())
-                ? request.paymentMethod()
-                : "CASH";
-
-        Payment.Status resolvedStatus = request.status() != null
-                ? Payment.Status.valueOf(request.status())
-                : Payment.Status.COMPLETED;
-
-        Payment payment = new Payment();
-        payment.setSale(savedSale);
-        payment.setAmount(resolvedAmountPaid);
-        payment.setPaymentMethod(resolvedPaymentMethod);
-        payment.setStatus(resolvedStatus);
-        payment.setNote(request.note());
-        payment.setPaymentDate(effectivePaymentDate);
-
-        Payment savedPayment = returnProductRepo.save(payment);
-
-        return new VoucherResponse(
-                savedPayment.getPaymentId(),
-                savedSale.getSaleId(),
-                savedSale.getInvoice(),
-                savedSale.getCustomerName(),
-                request.phone(),
-                savedSale.getSaleDate(),
-                savedPayment.getPaymentDate(),
-                savedPayment.getPaymentMethod(),
-                savedPayment.getStatus().name(),
-                savedSale.getTotalAmount(),
-                savedPayment.getAmount(),
-                resolvedChangeAmount,
-                savedPayment.getNote(),
-                voucherItems
-        );
     }
 
-    // 2. READ (GET ALL PAYMENTS)
-    public List<Payment> getAllPayments() {
-        return returnProductRepo.findAll();
+//    // 2. READ (GET ALL PAYMENTS)
+    public List<ProductReturnDTO> getAllReturn() {
+    	List<ProductReturnDTO> list = new ArrayList<ProductReturnDTO>();
+		try {
+			list = productReturnRepo.findAll()
+					.stream()
+					.map(ProductReturnDTO::toDTO)
+					.collect(Collectors.toList());
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+        return  list;
     }
 
-    // 3. READ (GET PAYMENT BY ID)
-    public Payment getPaymentById(Long id) {
-        return returnProductRepo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
-    }
+//    // 3. READ (GET PAYMENT BY ID)
+//    public Payment getPaymentById(Long id) {
+//        return returnProductRepo.findById(id)
+//                .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
+//    }
 
     // 4. DELETE PAYMENT
     @Transactional
     public void deletePayment(Long id) {
-        Payment payment = getPaymentById(id);
-        returnProductRepo.delete(payment);
+//    	ProductReturn payment = getProductReturnById(id);
+//        return ProductReturnRepo.delete(payment);
     }
 
     private String getReturnNumber(String invoice) {
     	String returnNumber;
     	returnNumber = "RTN-"+invoice;
     	return returnNumber;
+    }
+    
+    private BigDecimal totalAmount(int qty, BigDecimal salePrice) {
+    	if(salePrice == null || qty <= 0) {
+    		return BigDecimal.ZERO;
+    	}
+    	
+    	return salePrice.multiply(BigDecimal.valueOf(qty));
     }
 }

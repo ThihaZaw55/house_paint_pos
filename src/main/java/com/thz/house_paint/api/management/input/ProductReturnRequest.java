@@ -14,12 +14,11 @@ public record ProductReturnRequest(
 	    @NotNull(message = "customer ပါရပါမည်")
 	    String customerName,
 	    @NotNull(message = "ဝယ်ယူသည့် ရက်စွဲ ပါရပါမည်")
-	    LocalDate purchaseDate,
+	    LocalDate returnDate,
 	    @NotNull(message = "Total not null")
 	    BigDecimal totalCost,
-	    @NotNull(message = "Total not null")
+	    @NotNull(message = "Refund amount not null")
 	    BigDecimal refundAmount,
-	    
 	    @NotEmpty(message = "Return ပစ္စည်းစာရင်း အနည်းဆုံး ၁ ခု ပါရပါမည်")
 		@Valid
 	    List<ProductReturnItemRequest> productReturnItems

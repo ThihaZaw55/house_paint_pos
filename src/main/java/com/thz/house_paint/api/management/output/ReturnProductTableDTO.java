@@ -2,6 +2,7 @@ package com.thz.house_paint.api.management.output;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import com.thz.house_paint.model.entity.Item_;
@@ -21,11 +22,9 @@ public record ReturnProductTableDTO(
 	    UUID saleId,
 	    String invoice,
 	    String customerName,
-	    LocalDate saleDate,
+	    LocalDate returnDate,
 	    BigDecimal totalAmount,
-	    String itemName,
-	    Integer quantity,
-	    BigDecimal salesPrice
+	    List<ProductReturnItemDTO> productReturnTableResponse
 	) {
 	    public static void select(CriteriaBuilder cb, CriteriaQuery<ReturnProductTableDTO> cq, Root<SaleItem> root) {
 	        Join<SaleItem, Sale> sale = root.join(SaleItem_.sale);
