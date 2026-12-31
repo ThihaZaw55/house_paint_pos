@@ -106,21 +106,61 @@ public class PurchaseService {
                 .toList();
     }
 
-	public PurchaseDTO updatePurchase(UUID id, PurchaseForm form) {
-		 if (form == null) return null;
+	@Transactional
+public PurchaseDTO updatePurchase(UUID id, PurchaseUpdateForm form) {
+    if (form == null) return null;
 
-	        // Fetch Existing Product
-	        Purchase existingPurchase = purchaseRepo.findById(id)
-	                .orElseThrow(() -> new IllegalArgumentException("Invalid Product ID: " + id));
-	        
-	        // Update Entity Fields
-	        existingPurchase.setSupplierName(form.supplierName());
-	        existingPurchase.setPurchaseUpdateDate(form.purchaseDate());
-	        existingPurchase.setTotalAmount(form.totalCost());
+    Purchase existingPurchase = purchaseRepo.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Invalid Purchase ID: " + id));
 
-	        Purchase updatedPurchase = purchaseRepo.save(existingPurchase);
-	        return PurchaseDTO.toDTO(updatedPurchase);
-	}
+    existingPurchase.setSupplierName(form.supplierName());
+    if (form.purchaseDate() != null) {
+        existingPurchase.setPurchaseUpdateDate(form.purchaseDate());
+    }
+
+    Map<UUID, PurchaseItem> existingById = existingPurchase.getItems().stream()
+            .filter(item -> item.getPurchaseItemId() != null)
+            .collect(Collectors.toMap(PurchaseItem::getPurchaseItemId, Function.identity()));
+
+    BigDecimal recalculatedTotal = BigDecimal.ZERO;
+
+    for (PurchaseItemForm itemForm : form.items()) {
+        PurchaseItem target = existingById.get(itemForm.purchaseItemId());
+        if (target == null) {
+            continue; // သို့မဟုတ် item အသစ်ထည့်ခွင့်ရှိရင် new PurchaseItem() ဆောက်ပြီး add လုပ်ပါ
+        }
+
+        int oldQty = target.getQuantity();
+        int newQty = itemForm.quantity();
+        BigDecimal newCostPrice = itemForm.costPrice();
+
+        // 1. PurchaseItem fields update
+        target.setCostPrice(newCostPrice);
+        target.setQuantity(newQty);
+        if (itemForm.salePrice() != null) {
+            target.setSalePrice(itemForm.salePrice());
+        }
+
+        // 2. Quantity ပြောင်းသွားရင် Product stock ကို difference နဲ့သာ ညှိပါ
+        int qtyDiff = newQty - oldQty;
+        if (qtyDiff != 0 && target.getProduct() != null) {
+            Product product = target.getProduct();
+            int updatedStock = product.getStockQuantity() + qtyDiff;
+            if (updatedStock < 0) {
+                throw new IllegalStateException("Insufficient stock for product: " + product.getProductId());
+            }
+            product.setStockQuantity(updatedStock);
+        }
+
+        recalculatedTotal = recalculatedTotal.add(
+                newCostPrice.multiply(BigDecimal.valueOf(newQty))
+        );
+    }
+
+    existingPurchase.setTotalCost(recalculatedTotal); // entity field နာမည်အတိုင်း setTotalAmount/setTotalCost သုံးပါ
+    Purchase updatedPurchase = purchaseRepo.save(existingPurchase);
+    return PurchaseDTO.toDTO(updatedPurchase);
+}
 	
     // --- Helper Methods ---
     private void updateProductStockAndCost(Product product, int buyQty, BigDecimal newCost, BigDecimal newSalesPrice, boolean isOwn) {

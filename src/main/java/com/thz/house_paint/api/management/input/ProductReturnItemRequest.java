@@ -12,12 +12,15 @@ public record ProductReturnItemRequest(
 		Integer productId,
 		@NotNull(message = "Return quantity မဖြစ်မနေ ပါရပါမည်")
         Integer returnQuantity,
+		@NotNull(message = "cost price is greater than 0")
+		BigDecimal costPrice,
 		@NotNull(message = "sale price is greater than 0")
 		BigDecimal salePrice
 ) {
 	public ProductReturnItem toEntity(Item item, Unit unit, Colour colour, String imageUrl) {
 		        ProductReturnItem productReturnItem = new ProductReturnItem();
 		        productReturnItem.setReturnQuantity(this.returnQuantity);
+		        productReturnItem.setSalePrice(this.costPrice());
 		        productReturnItem.setSalePrice(this.salePrice());
 		        return productReturnItem;
 	}

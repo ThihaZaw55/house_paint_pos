@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.thz.house_paint.api.management.input.ProductForm;
 import com.thz.house_paint.api.management.input.PurchaseForm;
+import com.thz.house_paint.api.management.input.PurchaseItemForm;
 import com.thz.house_paint.api.management.input.PurchaseSearch;
 import com.thz.house_paint.api.management.output.ApiResponse;
 import com.thz.house_paint.api.management.output.PurchaseDTO;
@@ -58,8 +59,8 @@ public class PurchaseController {
 	}
 	
 	@PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<PurchaseDTO>> updateProduct(@PathVariable UUID id, @Valid @RequestBody ProductForm form) {
-		PurchaseDTO updated = purchaseService.updatePurchase(id, null);
+    public ResponseEntity<ApiResponse<PurchaseDTO>> updateProduct(@PathVariable UUID id, @Valid @RequestBody PurchaseItemForm form) {
+		PurchaseDTO updated = purchaseService.updatePurchase(id, form);
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }

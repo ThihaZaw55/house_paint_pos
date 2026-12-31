@@ -1,7 +1,6 @@
 package com.thz.house_paint.api.management.input;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import com.thz.house_paint.model.entity.ProductReturn;
 import jakarta.validation.Valid;
@@ -13,22 +12,18 @@ public record ProductReturnRequest(
 	    String invoice,
 	    @NotNull(message = "customer ပါရပါမည်")
 	    String customerName,
-	    @NotNull(message = "ဝယ်ယူသည့် ရက်စွဲ ပါရပါမည်")
-	    LocalDate returnDate,
-	    @NotNull(message = "Total not null")
-	    BigDecimal totalCost,
 	    @NotNull(message = "Refund amount not null")
 	    BigDecimal refundAmount,
 	    @NotEmpty(message = "Return ပစ္စည်းစာရင်း အနည်းဆုံး ၁ ခု ပါရပါမည်")
 		@Valid
-	    List<ProductReturnItemRequest> productReturnItems
+	    List<ProductReturnItemRequest> returnProducts
 	    ) 
 {
 	public ProductReturn toEntity(ProductReturnRequest form) {
 		var entity = new ProductReturn();
 		entity.setInvoice(invoice);
 		entity.setCustomerName(customerName);
-		entity.setTotalAmount(totalCost);
+		//entity.setTotalAmount(totalCost);
 		entity.setRefundAmount(refundAmount);
 		return entity;
 	}

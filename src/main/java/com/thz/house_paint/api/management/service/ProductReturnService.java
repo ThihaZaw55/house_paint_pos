@@ -14,7 +14,6 @@ import com.thz.house_paint.model.entity.Product;
 import com.thz.house_paint.model.entity.ProductReturn;
 import com.thz.house_paint.model.entity.ProductReturnItem;
 import com.thz.house_paint.model.repository.ProductRepo;
-import com.thz.house_paint.model.repository.ProductReturnItemRepo;
 import com.thz.house_paint.model.repository.ProductReturnRepo;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,7 @@ public class ProductReturnService {
 
 
 	private final ProductReturnRepo productReturnRepo;
-    private final ProductReturnItemRepo productReturnItemRepo;
+    //private final ProductReturnItemRepo productReturnItemRepo;
     private final ProductRepo productRepo;
 
 //	ProductReturnService(ProductReturnDTO productReturnDTO) {
@@ -136,7 +135,7 @@ public class ProductReturnService {
         productReturn.setReturnDate(effectiveReturnDate);
         	
         // 2. Sale Items များကို ဖြည့်စွက်ပြီး Product Stock များကို နှုတ်ခြင်း
-        for (ProductReturnItemRequest itemDto : request.productReturnItems()) {
+        for (ProductReturnItemRequest itemDto : request.returnProducts()) {
             Product product = productRepo.findById(itemDto.productId())
                     .orElseThrow(() -> new RuntimeException("Product not found: " + itemDto.productId()));
 
@@ -156,7 +155,7 @@ public class ProductReturnService {
             productReturn.addReturnProduct(productReturnItem);
            // productReturnItems.add(productReturnItem);
 
-            product.setStockQuantity(product.getStockQuantity() - qty);
+            product.setStockQuantity(product.getStockQuantity() + qty);
             productRepo.save(product);
 
         }
@@ -182,7 +181,7 @@ public class ProductReturnService {
     }
 
 //    // 3. READ (GET PAYMENT BY ID)
-//    public Payment getPaymentById(Long id) {
+//    public ProductReturnDTO getPaymentById(Long id) {
 //        return returnProductRepo.findById(id)
 //                .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
 //    }
@@ -207,4 +206,9 @@ public class ProductReturnService {
     	
     	return salePrice.multiply(BigDecimal.valueOf(qty));
     }
+
+	public ProductReturnDTO getProductReturnByID(Long id) {
+		// TODO Auto-generated method stub
+		return null;
+	}
 }

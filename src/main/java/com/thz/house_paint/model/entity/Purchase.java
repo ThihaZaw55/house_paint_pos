@@ -40,7 +40,7 @@ public class Purchase {
 	        this.items = new ArrayList<>();
 	    }
 	    this.items.add(purchaseItem);
-	    purchaseItem.setPurchase(this); // PurchaseItem ဘက်သို့ပါ Purchase Object ချိတ်ပေးခြင်း
+	    purchaseItem.setPurchase(this);
 	}
 
 }

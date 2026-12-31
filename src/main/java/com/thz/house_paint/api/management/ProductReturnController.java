@@ -34,25 +34,22 @@ public class ProductReturnController {
     	var response = paymentService.search(search);
 		return response;
 	}
-    
-    // 1. CREATE PAYMENT (Complete Payment & Stock Deduct)
+
     @PostMapping
     public ResponseEntity<ApiResponse<ProductReturnDTO>> saveProductReturn(@RequestBody ProductReturnRequest request) {
     	ProductReturnDTO savedPayment = returnProductService.saveProductReturn(request);
         return ResponseEntity.ok(new ApiResponse<>(true, "Payment Completed Successfully", savedPayment));
     }
 
-    // 2. READ ALL PAYMENTS (GET ALL)
     @GetMapping
     public ResponseEntity<ApiResponse<List<ProductReturnDTO>>> getAllReturn() {
         List<ProductReturnDTO> payments = returnProductService.getAllReturn();
         return ResponseEntity.ok(new ApiResponse<>(true, "Fetched all payments successfully", payments));
     }
 
-    // 3. READ PAYMENT BY ID (GET BY ID)
 //    @GetMapping("/{id}")
-//    public ResponseEntity<ApiResponse<ProductReturnDTO>> getAllReturn(@PathVariable Long id) {
-//    	ProductReturnDTO payment = returnProductService.getAllReturn(id);
+//    public ResponseEntity<ApiResponse<ProductReturnDTO>> getProductReturnByID(@PathVariable Long id) {
+//    	ProductReturnDTO payment = returnProductService.getProductReturnByID(id);
 //        return ResponseEntity.ok(new ApiResponse<>(true, "Payment found successfully", payment));
 //    }
 
